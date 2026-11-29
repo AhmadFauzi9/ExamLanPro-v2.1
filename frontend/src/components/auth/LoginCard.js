@@ -266,6 +266,11 @@ export async function handleStudentLogin(e) {
 
         // Skenario Pemulihan Sesi Otomatis
         if (data.resume_attempt && data.attempt) {
+            StudentContext.setStudent({
+                nis: data.student?.nis || finalNis,
+                name: data.student?.name || finalName,
+                classId: data.student?.class || finalClass
+            });
             hydrateAttempt(data.attempt);
             showToast(data.message || 'Sesi ujian berhasil dipulihkan!');
             return;

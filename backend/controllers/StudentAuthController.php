@@ -99,7 +99,11 @@ class StudentAuthController {
         $activeAttemptKey = null;
         $db['active_attempts'] = $db['active_attempts'] ?? [];
         foreach ($db['active_attempts'] as $ak => $cand) {
-            if ((string)($cand['nis'] ?? '') === $nis && empty($cand['finished'])) {
+            if (
+                (string)($cand['nis'] ?? '') === $nis &&
+                empty($cand['finished']) &&
+                (int)($cand['ends_at'] ?? 0) > time()
+            ) {
                 $activeAttempt = $cand;
                 $activeAttemptKey = $ak;
                 break;

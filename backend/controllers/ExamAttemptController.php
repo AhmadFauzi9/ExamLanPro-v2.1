@@ -76,7 +76,8 @@ class ExamAttemptController {
             if (
                 (string)($existingAttempt['nis'] ?? '') === $nis &&
                 (string)($existingAttempt['quiz_id'] ?? '') === $quizId &&
-                empty($existingAttempt['finished'])
+                empty($existingAttempt['finished']) &&
+                (int)($existingAttempt['ends_at'] ?? 0) > time()
             ) {
                 $tokenToSend = $existingAttempt['token'] ?? '';
                 if ($tokenToSend === '') {

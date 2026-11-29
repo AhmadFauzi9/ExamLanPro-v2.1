@@ -99,10 +99,9 @@ export async function submitResumeToken(e) {
                 btn.disabled = false;
                 btn.innerHTML = prevText;
             }
-            Storage.clearPendingResumeInfo();
-            ExamContext.setPendingResumeData(null);
             document.getElementById('student-resume-token-screen')?.classList.add('hidden');
 
+            // hydrateAttempt reads this identity before clearing pending resume data.
             hydrateAttempt(data.attempt);
             showToast(data.message || 'Sesi ujian berhasil dipulihkan!');
         } else {

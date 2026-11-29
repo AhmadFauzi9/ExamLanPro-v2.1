@@ -20,6 +20,8 @@ export function setSaveStatus(text, color = 'text-slate-500') {
 
 export function queueAnswerSave() {
     clearTimeout(saveIndicatorTimer);
+    // Persist locally before debounce/network work so a refresh while offline cannot drop the latest answer.
+    Storage.setPendingAnswers(ExamContext.studentAnswers);
     setSaveStatus('⟳ Menyimpan…', 'text-brand-600');
     saveIndicatorTimer = setTimeout(syncAnswers, 500);
 }
@@ -47,6 +49,10 @@ export async function syncAnswers() {
 export function initAutoSaveNetworkListener() {
     window.addEventListener('online', async () => {
         try {
+            if (!ExamContext.attemptToken && Storage.getActiveAttempt()?.token && typeof window.restoreActiveAttemptAfterRefresh === 'function') {
+                await window.restoreActiveAttemptAfterRefresh();
+            }
+
             // 1. Cek apakah ada antrean pengiriman ujian yang tertunda (pending submission)
             const pendingSub = Storage.getPendingSubmission();
             if (pendingSub && examApi) {

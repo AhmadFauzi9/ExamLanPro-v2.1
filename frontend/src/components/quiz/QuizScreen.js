@@ -47,6 +47,11 @@ export function clearActiveAttempt() {
 }
 
 export function hydrateAttempt(data) {
+    const savedAttempt = Storage.getActiveAttempt() || {};
+    const pendingInfo = ExamContext.pendingExamInfo || Storage.getPendingExamInfo() || {};
+    const pendingResume = ExamContext.pendingResumeData || Storage.getPendingResumeInfo() || {};
+    const resumeStudent = pendingResume.student || pendingResume;
+
     Storage.clearPendingExamInfo();
     Storage.clearPendingResumeInfo();
     ExamContext.setPendingExamInfo(null);
@@ -68,9 +73,9 @@ export function hydrateAttempt(data) {
     Storage.setPendingAnswers(mergedAnswers);
 
     const studentData = {
-        nis: data.nis || StudentContext.activeStudent.nis || '',
-        name: data.name || StudentContext.activeStudent.name || '',
-        classId: data.class || data.classId || StudentContext.activeStudent.classId || ''
+        nis: data.nis || StudentContext.activeStudent.nis || pendingInfo.nis || resumeStudent.nis || savedAttempt.nis || '',
+        name: data.name || StudentContext.activeStudent.name || pendingInfo.name || resumeStudent.name || savedAttempt.name || '',
+        classId: data.class || data.classId || StudentContext.activeStudent.classId || pendingInfo.classId || resumeStudent.class || resumeStudent.classId || savedAttempt.classId || ''
     };
     StudentContext.setStudent(studentData);
     saveActiveAttempt(data);
@@ -172,12 +177,21 @@ export async function restoreActiveAttemptAfterRefresh() {
         const res = await examApi.getAttempt(saved.token);
         const d = res.data;
 
-        if (!res.ok || d?.finished || d?.status === 'needs_login') {
+        if (d?.status === 'needs_login') {
             clearActiveAttempt();
-            if (d?.status === 'needs_login' && d?.message) {
-                showToast(d.message);
-            }
+            if (d?.message) showToast(d.message);
             return false;
+        }
+
+        if (res.ok && d?.finished) {
+            clearActiveAttempt();
+            return false;
+        }
+
+        if (!res.ok) {
+            // A network failure does not mean the saved attempt is invalid.
+            // Fall through to the offline restore path and keep the local attempt intact.
+            throw new Error(res.error || d?.message || 'Server tidak dapat dijangkau.');
         }
 
         hydrateAttempt(d);
@@ -216,6 +230,21 @@ export async function restoreActiveAttemptAfterRefresh() {
         }
 
         setSaveStatus('⚠ Koneksi terputus — jawaban lokal akan disinkronkan.', 'text-amber-600');
+        if (saved.nis || saved.name) {
+            const studentData = { nis: saved.nis || '', name: saved.name || '', classId: saved.classId || '' };
+            StudentContext.setStudent(studentData);
+            updateNavbarStudentProfile(studentData.name, studentData.nis, studentData.classId);
+            document.getElementById('student-login-card')?.classList.add('hidden');
+            document.getElementById('student-quiz-screen')?.classList.remove('hidden');
+            const infoEl = document.getElementById('active-student-info');
+            if (infoEl) infoEl.innerText = `NIS: ${studentData.nis} | Siswa: ${studentData.name} | Kelas: ${studentData.classId}`;
+            const titleEl = document.getElementById('active-quiz-title');
+            if (titleEl) titleEl.innerText = 'Menunggu koneksi server';
+            setSaveStatus('Koneksi terputus. Sesi dipertahankan; soal akan dimuat saat server tersambung.', 'text-amber-600');
+            showToast('Akun dan sesi tetap aktif. Hubungkan kembali jaringan untuk memuat soal.', 'warning');
+            return true;
+        }
+
         return false;
     }
 }
@@ -319,3 +348,4 @@ export async function executeHardBrowserReload() {
 
 window.executeLiveReload = executeLiveReload;
 window.executeHardBrowserReload = executeHardBrowserReload;
+window.restoreActiveAttemptAfterRefresh = restoreActiveAttemptAfterRefresh;

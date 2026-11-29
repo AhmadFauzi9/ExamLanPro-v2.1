@@ -43,53 +43,47 @@ export const Storage = {
     },
 
     get(key) {
-        try {
-            let item = null;
-            if (hasSessionStorage) {
-                item = window.sessionStorage.getItem(key);
-            }
-            if (!item && hasLocalStorage) {
-                item = window.localStorage.getItem(key);
-                if (item && hasSessionStorage) {
+        const stores = [];
+        if (hasSessionStorage) stores.push(window.sessionStorage);
+        if (hasLocalStorage) stores.push(window.localStorage);
+
+        for (const store of stores) {
+            try {
+                const item = store.getItem(key);
+                if (item === null) continue;
+                const value = JSON.parse(item);
+                if (store === window.localStorage && hasSessionStorage) {
                     try { window.sessionStorage.setItem(key, item); } catch (e) {}
                 }
+                return value;
+            } catch (e) {
+                // Try the other browser store before falling back to memory.
             }
-            if (item) {
-                return JSON.parse(item);
-            }
-            return memoryStore.get(key) || null;
-        } catch (e) {
-            console.warn(`Gagal membaca key ${key} dari storage:`, e);
-            return null;
         }
+        return memoryStore.get(key) ?? null;
     },
 
     set(key, value) {
-        try {
-            const serialized = JSON.stringify(value);
-            if (hasSessionStorage) {
-                window.sessionStorage.setItem(key, serialized);
-            }
-            if (hasLocalStorage) {
-                window.localStorage.setItem(key, serialized);
-            }
-            memoryStore.set(key, value);
-        } catch (e) {
-            console.warn(`Gagal menyimpan key ${key} ke storage:`, e);
-            memoryStore.set(key, value);
+        const serialized = JSON.stringify(value);
+        let persisted = false;
+        if (hasSessionStorage) {
+            try { window.sessionStorage.setItem(key, serialized); persisted = true; } catch (e) {}
         }
+        if (hasLocalStorage) {
+            try { window.localStorage.setItem(key, serialized); persisted = true; } catch (e) {}
+        }
+        if (!persisted) console.warn(`Gagal menyimpan key ${key} ke browser storage.`);
+        memoryStore.set(key, value);
     },
 
     remove(key) {
-        try {
-            if (hasSessionStorage) {
-                window.sessionStorage.removeItem(key);
-            }
-            if (hasLocalStorage) {
-                window.localStorage.removeItem(key);
-            }
-            memoryStore.delete(key);
-        } catch (e) {}
+        if (hasSessionStorage) {
+            try { window.sessionStorage.removeItem(key); } catch (e) {}
+        }
+        if (hasLocalStorage) {
+            try { window.localStorage.removeItem(key); } catch (e) {}
+        }
+        memoryStore.delete(key);
     },
 
     // --- Helper Khusus untuk Sesi Siswa & Ujian ---
