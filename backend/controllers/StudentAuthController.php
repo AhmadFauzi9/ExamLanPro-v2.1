@@ -4,6 +4,33 @@
  */
 
 class StudentAuthController {
+    public static function logout(): void {
+        $input = Utils::getJsonInput();
+        $nis = trim((string)($input['nis'] ?? ''));
+        $token = (string)($input['attempt_token'] ?? '');
+        if ($nis === '') {
+            Response::error('Identitas siswa tidak valid.', 400);
+        }
+
+        Database::modify(function(array &$db) use ($nis, $token) {
+            $attemptHash = $token !== '' ? Utils::attemptKey($token) : '';
+            if ($attemptHash !== '' && isset($db['active_attempts'][$attemptHash]) &&
+                (string)($db['active_attempts'][$attemptHash]['nis'] ?? '') === $nis &&
+                empty($db['active_attempts'][$attemptHash]['finished'])) {
+                unset($db['active_attempts'][$attemptHash]);
+            }
+
+            $session = $db['student_sessions'][$nis] ?? null;
+            if ($session && ($attemptHash === '' || empty($session['attempt_token_hash']) ||
+                    hash_equals((string)$session['attempt_token_hash'], $attemptHash))) {
+                unset($db['student_sessions'][$nis]);
+            }
+            AuditService::log($db, 'Logout siswa', $nis, 'Sesi perangkat dan attempt aktif ditutup.');
+        });
+
+        Response::success(['message' => 'Sesi siswa berhasil ditutup.']);
+    }
+
     public static function login(): void {
         $input = Utils::getJsonInput();
         $nis = trim((string)($input['nis'] ?? ''));

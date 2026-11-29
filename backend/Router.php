@@ -28,6 +28,7 @@ class Router {
 
         // Student Auth & Public
         'student_login'               => [StudentAuthController::class, 'login'],
+        'student_logout'              => [StudentAuthController::class, 'logout'],
         'get_student_data'            => [StudentAuthController::class, 'getStudentData'],
         'get_public_settings'         => [StudentAuthController::class, 'getPublicSettings'],
         'check_attempt'               => [StudentAuthController::class, 'checkAttempt'],

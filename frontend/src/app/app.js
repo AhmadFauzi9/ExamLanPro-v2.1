@@ -138,10 +138,23 @@ export async function handleStudentLogout() {
     if (!confirmed) return;
 
     try {
+        const student = StudentContext.activeStudent || ExamContext.pendingExamInfo || Storage.getPendingExamInfo();
+        const attempt = Storage.getActiveAttempt();
+        const pendingSubmission = Storage.getPendingSubmission();
         if (isQuizActive) {
             try { await syncAnswers(); } catch (e) {}
             try { stopTimer(); } catch (e) {}
             try { stopAntiCheat(); } catch (e) {}
+        }
+        if (student?.nis) {
+            const logoutRes = await authApi.studentLogout({
+                nis: student.nis,
+                attempt_token: pendingSubmission ? '' : (attempt?.token || ExamContext.attemptToken || '')
+            });
+            if (!logoutRes.ok) {
+                appAlert(logoutRes.data?.message || 'Tidak dapat menghubungi server untuk menutup sesi. Periksa jaringan lalu coba logout kembali.', 'Logout Gagal');
+                return;
+            }
         }
         await resetStudentView();
         showToast('Anda telah berhasil logout.', 'info');

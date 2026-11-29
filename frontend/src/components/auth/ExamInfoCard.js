@@ -163,6 +163,8 @@ export async function submitExamTokenAndStart() {
             return;
         }
 
+        // Jawaban offline dari attempt sebelumnya tidak boleh masuk ke ujian baru.
+        if (!d.resumed) Storage.clearPendingAnswers();
         ExamContext.setAttemptToken(d.attempt_token);
         Storage.setActiveAttempt({
             token: d.attempt_token,

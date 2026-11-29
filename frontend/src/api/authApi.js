@@ -20,5 +20,13 @@ export const authApi = {
             method: 'POST',
             data: payload
         });
+    },
+
+    async studentLogout(payload) {
+        return apiRequest('student_logout', {
+            method: 'POST',
+            data: payload,
+            keepalive: true
+        });
     }
 };
